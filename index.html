@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Умные Карточки для Изучения Языка (V2 - 25 карт + Аналитика)</title>
+    <style>
+        :root {
+            --primary: #4a6fa5;
+            --secondary: #166088;
+            --success: #4caf50;
+            --danger: #f44336;
+            --warning: #ff9800;
+            --dark: #2c3e50;
+            --light: #f5f7fa;
+            --purple: #9b59b6;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--light);
+            color: var(--dark);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--secondary);
+            margin-bottom: 10px;
+        }
+
+        .controls {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+
+        .btn:hover { background-color: var(--secondary); }
+        .btn-shuffle { background-color: #e67e22; }
+        .btn-shuffle:hover { background-color: #d35400; }
+
+        .card-zone {
+            perspective: 1000px;
+            margin-bottom: 20px;
+            height: 320px;
+            position: relative;
+        }
+
+        .flashcard {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+            cursor: pointer;
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .flashcard.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 15px;
+            padding: 30px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            background: white;
+            font-size: 1.15rem;
+            overflow-y: auto;
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+            background-color: #fdfefe;
+            border: 2px solid var(--primary);
+        }
+
+        .card-face h3 {
+            margin-top: 0;
+            color: var(--primary);
+            font-size: 1rem;
+            position: absolute;
+            top: 15px;
+            left: 20px;
+        }
+
+        .checkbox-container {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            z-index: 10;
+        }
+
+        .translation-screen {
+            display: none;
+            background: #eef2f7;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            min-height: 250px;
+            flex-direction: column;
+            justify-content: space-between;
+            border-left: 5px solid var(--purple);
+        }
+
+        .feedback-panel {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-top: 20px;
+        }
+
+        .score-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin: 10px 0 20px 0;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .score-btn {
+            flex: 1;
+            min-width: 32px;
+            height: 35px;
+            border: 1px solid #ccc;
+            background: #fff;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .score-btn.active {
+            background-color: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .notes-area {
+            width: 100%;
+            height: 60px;
+            padding: 10px;
+            box-sizing: border-box;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            resize: none;
+            margin-bottom: 10px;
+        }
+
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+        }
+
+        .status-badge {
+            font-size: 0.9rem;
+            background: #ddd;
+            padding: 3px 8px;
+            border-radius: 12px;
+        }
+
+        /* Экраны аналитики */
+        .analytics-screen {
+            display: none;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .analytics-box {
+            background: var(--light);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .bad-topic {
+            color: var(--danger);
+            margin: 5px 0;
+            font-size: 0.95rem;
+        }
+
+        .mistake-item {
+            border-left: 3px solid var(--warning);
+            padding-left: 10px;
+            margin-bottom: 10px;
+            font-size: 0.95rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1 id="mainTitle">📚 Умные Карточки: Интенсивный курс</h1>
+
+    <!-- ОСНОВНОЙ ИНТЕРФЕЙС ИЗУЧЕНИЯ -->
+    <div id="studyInterface">
+        <div class="controls">
+            <div>
+                <button class="btn btn-shuffle" onclick="shuffleCards()">🔀 Перетасовать</button>
+                <button class="btn" onclick="toggleFilterMode()" id="filterBtn">Изучать: Все карточки</button>
+            </div>
+            <div id="counter">Карточка: 1 / 25</div>
+        </div>
+
+        <div class="card-zone" id="cardZone">
+            <div class="flashcard" id="flashcard" onclick="flipCard()">
+                <div class="card-face card-front">
+                    <h3 id="cardIndexFront">Вопрос</h3>
+                    <div class="checkbox-container" onclick="event.stopPropagation();">
+                        <label><input type="checkbox" id="excludeCheck" onchange="toggleExclude(this)"> Исключить</label>
+                    </div>
+                    <p id="questionText">Загрузка...</p>
+                    <p style="font-size: 0.8rem; color: #888; margin-top: 20px;">(Кликните, чтобы перевернуть)</p>
+                </div>
+                <div class="card-face card-back">
+                    <h3>Ответ</h3>
+                    <p id="answerText">Загрузка...</p>
+                    <p style="font-size: 0.8rem; color: #888; margin-top: 20px;">(Кликните, чтобы вернуть вопрос)</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="translation-screen" id="translationScreen">
+            <div>
+                <h3 style="color: var(--purple); margin-top: 0;">Перевод</h3>
+                <p id="translationText"></p>
+            </div>
+            <button class="btn" onclick="hideTranslation()" style="background-color: var(--purple);">🔙 Вернуться к вопросу</button>
+        </div>
+
+        <div style="text-align: center; margin-top: -10px; margin-bottom: 20px;" id="translateActionBtn">
+            <button class="btn" onclick="showTranslation()" style="background-color: #8e44ad;">🌐 Показать перевод</button>
+        </div>
+
+        <div class="feedback-panel" id="feedbackPanel">
+            <label><strong>Оценка знания вопроса (1-10):</strong> <span id="currentScore" class="status-badge">Не оценено</span></label>
+            <div class="score-buttons">
+                <button class="score-btn" onclick="setScore(1)">1</button>
+                <button class="score-btn" onclick="setScore(2)">2</button>
+                <button class="score-btn" onclick="setScore(3)">3</button>
+                <button class="score-btn" onclick="setScore(4)">4</button>
+                <button class="score-btn" onclick="setScore(5)">5</button>
+                <button class="score-btn" onclick="setScore(6)">6</button>
+                <button class="score-btn" onclick="setScore(7)">7</button>
+                <button class="score-btn" onclick="setScore(8)">8</button>
+                <button class="score-btn" onclick="setScore(9)">9</button>
+                <button class="score-btn" onclick="setScore(10)">10</button>
+            </div>
+
+            <label><strong>Слова с ошибками и комментарии:</strong></label>
+            <textarea class="notes-area" id="cardNotes" placeholder="Выпишите сложные слова или добавьте заметку..." oninput="saveNotes()"></textarea>
+
+            <div class="nav-buttons">
+                <button class="btn" onclick="prevCard()">◀ Назад</button>
+                <button class="btn" onclick="nextCard()">Вперед ▶</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ЭКРАН АВТОМАТИЧЕСКОЙ АНАЛИТИКИ КРУГА -->
+    <div class="analytics-screen" id="analyticsScreen">
+        <h2 style="color: var(--secondary); text-align: center; margin-top: 0;">📊 Аналитика завершенного круга</h2>
+        <p style="text-align: center; color: #666;">Поздравляем! Вы просмотрели все доступные карточки в этом раунде.</p>
+        
+        <div class="analytics-box">
+            <h3>📈 Ваша успеваемость</h3>
+            <p id="anAverageScore">Средний балл: 0 из 10</p>
+            <p id="anTotalRated">Оценено карточек: 0 из 25</p>
+        </div>
+
+        <div class="analytics-box">
+            <h3>🎯 Успехи по темам</h3>
+            <p id="anTransportScore">Транспорт (Вопросы 1-15): - </p>
+            <p id="anBusinessHealthScore">Бизнес и Здоровье (Вопросы 16-25): - </p>
+        </div>
+
+        <div class="analytics-box" id="anBadTopicsBlock">
+            <h3>⚠️ Зоны для повторения (Оценка меньше 5)</h3>
+            <div id="anBadTopicsList">Нет таких карточек, отличная работа!</div>
+        </div>
+
+        <div class="analytics-box" id="anMistakesBlock">
+            <h3>📝 Ваш персональный словарь ошибок и заметок</h3>
+            <div id="anMistakesList">Вы не оставили заметок в этом круге.</div>
+        </div>
+
+        <div style="text-align: center; margin-top: 25px;">
+            <button class="btn btn-shuffle" onclick="restartRound()" style="padding: 12px 25px; font-size: 1.1rem;">🔄 Начать новый круг вопросов</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const originalCards = [
+        // Вопросы 1-15 (из предыдущего запроса)
+        { id: 1, cat: "transport", q: "What are the main modes of transportation in Russia?", a: "There are many different means of transport in Russia, such as cars, buses, trains, and aeroplanes. Trains are very popular for long-distance travel, while cars remain the most common vehicle for short trips. In big cities, public transport like buses, trams, and underground systems helps people travel every day.", t: "Каковы основные виды транспорта в России? <br><br><strong>Перевод ответа:</strong> В России существует множество различных видов транспорта, таких как автомобили, автобусы, поезда и самолеты. Поезда очень популярны для поездок на дальние расстояния, в то время как автомобили остаются самым распространенным средством передвижения для коротких поездок. В крупных городах общественный транспорт, такой как автобусы, трамваи и метро, помогает людям ездить каждый день." },
+        { id: 2, cat: "transport", q: "Speak on the importance of rail transportation in Russia.", a: "Rail transportation is essential in Russia because it connects distant regions, especially through the famous Trans-Siberian Railway. This route from Moscow to Vladivostok is the world's longest train journey, covering 9,288 km. Trains are highly important because they can transport heavy cargo and carry many passengers safely.", t: "Расскажите о значении железнодорожного транспорта в России. <br><br><strong>Перевод ответа:</strong> Железнодорожный транспорт имеет важнейшее значение для России, поскольку он соединяет отдаленные регионы, особенно благодаря знаменитой Транссибирской магистрали. Этот маршрут от Москвы до Владивостока — самое длинное в мире железнодорожное путешествие протяженностью 9 288 км. Поезда крайне важны, так как они могут безопасно перевозить тяжелые грузы и большое количество пассажиров." },
+        { id: 3, cat: "transport", q: "Critically evaluate the significance of aviation for domestic travel across Russia.", a: "Aeroplanes are extremely important for domestic travel because they are the fastest form of transport. They allow people to travel across Russia's huge territory and reach remote destinations very quickly. However, air travel can be quite expensive, and passengers sometimes experience long delays.", t: "Критически оцените значение авиации для внутренних поездок по России. <br><br><strong>Перевод ответа:</strong> Самолеты крайне важны для внутренних поездок, так как это самый быстрый вид транспорта. Они позволяют людям перемещаться по огромной территории России и очень быстро добираться до отдаленных мест. Однако авиаперелеты могут быть довольно дорогими, а пассажиры иногда сталкиваются с длительными задержками рейсов." },
+        { id: 4, cat: "transport", q: "Compare the environmental impact of different transportation methods.", a: "Different means of transport have a big impact on the environment because engines cause pollution. Public transport and electric vehicles (EVs) do not cause as much pollution as traditional private cars. Choosing green alternatives like EVs, cycling, or walking is much better for the environment.", t: "Сравните экологическое воздействие различных видов транспорта. <br><br><strong>Перевод ответа:</strong> Различные виды транспорта оказывают большое влияние на окружающую среду, так как двигатели вызывают загрязнение. Общественный транспорт и электромобили (EV) не вызывают такого сильного загрязнения, как традиционные личные автомобили. Выбор экологичных альтернатив, таких как электромобили, езда на велосипеде или ходьба пешком, гораздо лучше для экологии." },
+        { id: 5, cat: "transport", q: "Analyze why road transport plays a crucial role despite its drawbacks.", a: "The car is the most common and comfortable means of transport because it offers door-to-door travel. Road transport plays a crucial role because a private car can be used at any time for daily commuting. However, it has serious drawbacks, such as heavy traffic jams in big cities and dangerous road accidents.", t: "Проанализируйте, почему автомобильный транспорт играет важную роль, несмотря на его недостатки. <br><br><strong>Перевод ответа:</strong> Автомобиль — это самый распространенный и комфортный вид транспорта, так как он обеспечивает поездку напрямую «от двери до двери». Автомобильный транспорт играет решающую роль, поскольку личный автомобиль можно использовать в любое время для ежедневных поездок. Однако у него есть серьезные недостатки, такие как сильные пробки в больших городах и опасные дорожно-транспортные происшествия." },
+        { id: 6, cat: "transport", q: "What are the advantages and disadvantages of water transport in Russia?", a: "Water transport offers good cost advantages and is ideal for moving cargo like timber and oil. However, its main disadvantage is that it is seasonal due to ice and bad weather conditions. So, river waterways cannot operate all the time throughout the whole year.", t: "В чем преимущества и недостатки водного транспорта в России? <br><br><strong>Перевод ответа:</strong> Водный транспорт предлагает хорошие стоимостные преимущества и идеально подходит для перемещения таких грузов, как древесина и нефть. Однако его главным недостатком является то, что он зависит от сезона из-за льда и плохих погодных условий. Поэтому речные водные пути не могут работать все время в течение всего года." },
+        { id: 7, cat: "transport", q: "How do metro systems contribute to urban mobility in cities like Moscow and St. Petersburg?", a: "Metro systems provide fast, cheap, and good public transit for millions of passengers. They play a big role because they reduce city traffic. These big underground networks help people travel quickly every day.", t: "Как системы метрополитена способствуют городской мобильности в таких городах, как Москва и Санкт-Петербург? <br><br><strong>Перевод ответа:</strong> Системы метро обеспечивают быстрый, дешевый и хороший общественный транспорт для миллионов пассажиров. Они играют большую роль, потому что снижают городские пробки. Эти большой подземные сети помогают людям быстро ездить каждый день." },
+        { id: 8, cat: "transport", q: "What challenges does Russia face regarding its transportation infrastructure?", a: "The main problem is the large size of the country, which needs big networks of train lines and roads. Another serious problem is the need to update remote regional networks. Also, bad weather and ice create seasonal problems for roads and water routes.", t: "С какими трудностями сталкивается Россия в отношении своей транспортной инфраструктуры? <br><br><strong>Перевод ответа:</strong> Главная проблема — это большой размер страны, которой нужны большие сети железнодорожных линий и дорог. Другая серьезная проблема — это необходимость обновлять удаленные региональные сети. Также плохая погода и лед создают сезонные проблемы для дорог и водных маршрутов." },
+        { id: 9, cat: "transport", q: "What are the main trends in the transportation sector? How do innovations influence the future of transport? Give examples of new technologies in transport.", a: "The main trends are digital tools, electrification, and a strong focus on green transport. Innovations change the future by making transit cleaner, safer, and better. Good examples of new technologies include Electric Vehicles (EVs), autonomous self-driving cars, and hyperloop transit.", t: "Каковы основные тенденции в транспортном секторе? Как инновации влияют на будущее транспорта? Приведите примеры новых технологий на транспорте. <br><br><strong>Перевод ответа:</strong> Основными тенденциями являются цифровые инструменты, электрификация и пристальное внимание к «зеленому» транспорту. Инновации меняют будущее, делая транспорт более чистым, безопасным и лучшим. Хорошими примерами новых технологий являются электромобили (EV), автономные беспилотные машины и вакуумный транспорт (гиперлуп)." },
+        { id: 10, cat: "transport", q: "What are the advantages and disadvantages of using autonomous vehicles?", a: "Without human mistakes, autonomous vehicles can improve road safety and reduce accidents. They also make logistics better because they can work all the time without getting tired. On the other hand, laws, ethical choices, and computer safety problems are big difficulties before people use them everywhere.", t: "Каковы преимущества и недостатки использования автономных транспортных средств? <br><br><strong>Перевод ответа:</strong> Без человеческих ошибок автономные транспортные средства могут улучшить безопасность на дорогах и снизить количество аварий. Они также делают логистику лучше, потому что могут работать все время и не уставать. С другой стороны, законы, этический выбор и проблемы с компьютерной безопасностью — это большие трудности перед тем, как люди начнут использовать их везде." },
+        { id: 11, cat: "transport", q: "How can future transport impact the environment?", a: "Future transport will reduce pollution a lot if we use electric vehicles and alternative fuels. For example, autonomous and electric cars produce less harmful emissions than traditional ones. These eco-friendly technologies will help protect the environment and stimulate a clean economy.", t: "Как транспорт будущего может повлиять на окружающую среду? <br><br><strong>Перевод ответа:</strong> Транспорт будущего сильно снизит уровень загрязнения, если мы будем использовать электромобили и альтернативное топливо. Например, автономные и электрические автомобили производят меньше вредных выбросов, чем традиционные. Эти экологически чистые технологии помогут защитить окружающую среду и стимулировать чистую экономику." },
+        { id: 12, cat: "transport", q: "Explain how new technologies can change our daily lives.", a: "New transport technologies can make our daily trip to work much faster and more comfortable. Smart vehicles and automated systems will help people avoid traffic jams and reduce travel time during rush hours. Moreover, these innovations will allow us to manage our time better and stay safe on the roads.", t: "Объясните, как новые технологии могут изменить нашу повседневную жизнь. <br><br><strong>Перевод ответа:</strong> Новые транспортные технологии могут сделать нашу ежедневную поездку на работу гораздо быстрее и комфортнее. Умный транспорт и автоматизированные системы помогут людям избегать пробок и сократят время в пути в часы пик. Более того, эти инновации позволят нам лучше управлять своим временем и оставаться в безопасности на дорогах." },
+        { id: 13, cat: "transport", q: "Discuss the challenges facing the implementation of new transport technologies.", a: "The main challenge is that building modern infrastructure needs big financial investment. High costs can slow down the use of automated vehicles and high-speed trains. Also, companies can lose all their money before finishing these complex projects.", t: "Обсудите трудности, с которыми сталкивается внедрение новых транспортных технологий. <br><br><strong>Перевод ответа:</strong> Основная трудность заключается в том, что создание современной инфраструктуры требует больших финансовых вложений. Высокая стоимость может замедлить использование автоматизированного транспорта и скоростных поездов. Также компании могут потерять все свои деньги до завершения этих сложных проектов." },
+        { id: 14, cat: "transport", q: "Suggest your own ideas for innovative projects in the transport sector.", a: "I offer creating an eco-friendly bike-sharing network integrated into the city's public transport system. Another project could be a smart app that uses AI to optimize logistics and reduce delivery expenses for businesses. These initiatives can help build a stable economy and improve urban mobility.", t: "Предложите свои идеи инновационных проектов в транспортном секторе. <br><br><strong>Перевод ответа:</strong> Я предлагаю создать экологически чистую сеть велошеринга, интегрированную в городскую систему общественного транспорта. Другим проектом могло бы стать умное приложение, которое использует ИИ для оптимизации логистики и снижения расходов бизнеса на доставку. Эти инициативы могут помочь построить стабильную экономику и улучшить городскую мобильность." },
+        { id: 15, cat: "transport", q: "Discuss challenges encountered when preparing and conducting business trips. Provide specific examples based on personal experiences or observations.", a: "When preparing for a business trip, people often face problems with checking visa rules and getting important documents, like passports. During the trip, bad changes can happen, for example, transport delays, canceled flights, or heavy traffic. To fix these problems, it is important to make copies of documents and always have a second plan.", t: "Обсудите трудности, с которыми сталкиваются при подготовке и проведении деловых поездок. Приведите конкретные примеры, основанные на личном опыте или наблюдениях. <br><br><strong>Перевод ответа:</strong> При подготовке к деловой поездке люди часто сталкиваются с проблемами при проверке визовых правил и получении важных документов, таких как паспорта. Во время поездки могут случиться плохие изменения, например, задержки транспорта, отмененные рейсы или сильные пробки. Чтобы решить эти проблемы, важно сделать копии документов и всегда иметь второй план." },
+        
+        // Новые вопросы 16-25
+        { id: 16, cat: "health_business", q: "What is the first step in planning a successful business trip? Why is creating a detailed itinerary beneficial?", a: "The first step in planning a successful business trip is to find out its main goals and tasks. Creating a detailed travel plan is good because it helps you manage your time effectively during the journey. It also allows you to stay organized and avoid missing important corporate meetings.", t: "Каков первый шаг при планировании успешной деловой поездки? Почему полезно составлять подробный маршрут? <br><br><strong>Перевод ответа:</strong> Первым шагом при планировании успешной деловой поездки является определение её основных целей и задач. Создание подробного плана поездки — это хорошо, потому что оно помогает эффективно управлять временем во время путешествия. Оно также позволяет оставаться организованным и избегать пропуска важных корпораческих встреч." },
+        { id: 17, cat: "health_business", q: "Why is it important to account for cultural differences during business meetings? Are there significant differences in cultural norms related to business behavior between different countries? Give examples.", a: "It is important to account for cultural differences to make mutual understanding and build business relations. Yes, there are big differences in cultural norms related to business behavior between countries. For example, some cultures want strict punctuality, while others have a more flexible way to use time.", t: "Почему важно учитывать культурные различия во время деловых встреч? Существуют ли значительные различия в культурных нормах, связанных с деловым поведением, между разными странами? Приведите примеры. <br><br><strong>Перевод ответа:</strong> Важно учитывать культурные различия, чтобы установить взаимопонимание и построить деловые отношения. Да, между странами существуют большие различия в культурных нормах, связанных с деловым поведением. Например, в одних культурах требуют строгую пунктуальность, в то время как другие имеют более гибкий способ использования времени." },
+        { id: 18, cat: "health_business", q: "Why is it important to engage in regular physical activity? How does participating in sports affect mental health? What strategies can someone employ to overcome barriers to adopting a sporting lifestyle?", a: "Regular physical activity is important because it improves overall well-being and reduces high stress levels. Taking part in sports affects mental health positively by making people feel happier and less tired. To overcome barriers, someone can create a stable daily routine and choose enjoyable outdoor activities.", t: "Почему важно заниматься регулярной физической активностью? Как занятия спортом влияют на психическое здоровье? Какие стратегии можно использовать, чтобы преодолеть барьеры на пути к спортивному образу жизни? <br><br><strong>Перевод ответа:</strong> Регулярная физическая активность важна, потому что она улучшает общее самочувствие и снижает высокий уровень стресса. Участие в спорте положительно влияет на психическое здоровье, помогая людям чувствовать себя счастливее и меньше уставать. Чтобы преодолеть барьеры, можно составить стабильный распорядок дня и выбрать приятные виды активности на свежем воздухе." },
+        { id: 19, cat: "health_business", q: "What does the term “healthy lifestyle” mean? Define the term “diet”.", a: "The term \"healthy lifestyle\" means having good habits that protect your body from poor health. It includes eating good food, doing exercises, and avoiding bad habits. The term \"diet\" is explained as the specific food and drinks that a person eats regularly.", t: "Что означает термин «здоровый образ жизни»? Дайте определение термину «диета». <br><br><strong>Перевод ответа:</strong> Термин «здоровый образ жизни» означает наличие хороших привычек, которые защищают ваш организм от слабого здоровья. Он включает в себя употребление полезной пищи, выполнение упражнений и отказ от вредных привычек. Термин «диета» объясняется как конкретная еда и напитки, которые человек ест регулярно." },
+        { id: 20, cat: "health_business", q: "How many portions of fruit and vegetables are recommended daily? What amount of water is considered normal daily consumption for an adult? Which types of food help lower cholesterol levels?", a: "Doctors usually recommend eating five portions of fruit and vegetables daily. For an adult, about two liters of water is called normal daily drinking. Healthy foods like fish, vegetables, and high-fiber products help lower cholesterol levels.", t: "Сколько порций овощей и фруктов рекомендуется употреблять ежедневно? Какой объем воды считается нормальным для ежедневного потребления взрослым человеком? Какие виды продуктов помогают снизить уровень холестерина? <br><br><strong>Перевод ответа:</strong> Врачи обычно рекомендуют есть пять порций фруктов и овощей ежедневно. Для взрослого человека около двух литров воды называется нормальным ежедневным питьем. Здоровые продукты, такие как рыба, овощи и продукты с высоким содержанием клетчатки, помогают снизить уровень холестерина." },
+        { id: 21, cat: "health_business", q: "Why is it important to have regular medical check-ups?", a: "Regular medical check-ups are important for keeping a healthy lifestyle. They help doctors to monitor your overall health and find problems early. This simple habit can reduce risk levels and help people live longer.", t: "Почему важно регулярно проходить медицинские осмотры? <br><br><strong>Перевод ответа:</strong> Регулярные медицинские осмотры важны для поддержания здорового образа жизни. Они помогают врачам следить за вашим общим здоровьем и выявлять проблемы на ранней стадии. Эта простая привычка может снизить уровень риска и помочь людям жить дольше." },
+        { id: 22, cat: "health_business", q: "What methods effectively reduce stress?", a: "Modern lifestyle often causes poor health and high stress. Spending time with your family can effectively reduce stress levels. Also, daily walks and healthy habits help to improve your health.", t: "Какие методы эффективно снижают стресс? <br><br><strong>Перевод ответа:</strong> Современный образ жизни часто вызывает ухудшение здоровья и высокий стресс. Проведение времени с семьей может эффективно снизить уровень стресса. Также ежедневные прогулки и здоровые привычки помогают улучшить здоровье." },
+        { id: 23, cat: "health_business", q: "What are the benefits of daily walks outdoors?", a: "Daily walks outdoors are very good for our physical and mental health. This natural habit can change your lifestyle and prevent poor health. It provides a great environment for your body to grow and stay healthy.", t: "Каковы преимущества ежедневных прогулок на свежем воздухе? <br><br><strong>Перевод ответа:</strong> Ежедневные прогулки на свежем воздухе очень полезны для нашего физического и ментального здоровья. Эта естественная привычка может изменить ваш образ жизни и предотвратить ухудшение здоровья. Она создает отличные условия для того, чтобы ваш организм рос и оставался здоровым." },
+        { id: 24, cat: "health_business", q: "List two unhealthy habits that negatively influence health.", a: "Our modern lifestyle includes many habits that cause poor health. For example, eating too much high-fat food can harm your body. Another bad habit is having a sedentary lifestyle and avoiding physical activity.", t: "Перечислите две вредные привычки, которые негативно влияют на здоровье автоматически. <br><br><strong>Перевод ответа:</strong> Наш современный образ жизни включает в себя множество привычек, которые вызывают ухудшение здоровья. Например, употребление слишком большого количества жирной пищи может нанести вред вашему организму. Еще одна плохая привычка — сидячий образ жизни и избегание физической активности." },
+        { id: 25, cat: "health_business", q: "Why do doctors recommend limiting sugar and high-fat foods?", a: "Doctors always recommend to change our traditional choices on food. Limiting sugar and high-fat products really improves human health. These healthy choices help people to avoid serious health problems and keep balance inside the body.", t: "Почему врачи рекомендуют ограничивать сахар и продукты с высоким содержанием жира? <br><br><strong>Перевод ответа:</strong> Врачи всегда рекомендуют менять наши традиционные предпочтения в еде. Ограничение сахара и жирных продуктов действительно улучшает здоровье человека. Этот здоровый выбор помогает людям избегать серьезных проблем со здоровьем и поддерживать баланс внутри организма." }
+    ];
+
+    let cards = [...originalCards];
+    let currentIndex = 0;
+    let isOnlyActiveMode = false;
+    let userProgress = {};
+    
+    // Трекер просмотренных в ЭТОМ круге карт
+    let visitedInElementRound = new Set();
+
+    originalCards.forEach(c => {
+        userProgress[c.id] = { score: 0, notes: "", excluded: false };
+    });
+
+    function renderCard() {
+        if(cards.length === 0) {
+            document.getElementById('questionText').innerHTML = "Нет доступных карточек для изучения. Измените фильтр.";
+            document.getElementById('answerText').innerText = "";
+            document.getElementById('counter').innerText = "0 / 0";
+            document.getElementById('cardIndexFront').innerText = "-";
+            return;
+        }
+
+        const currentCard = cards[currentIndex];
+        const progress = userProgress[currentCard.id];
+
+        // Добавляем текущую карту в историю просмотра этого круга
+        visitedInElementRound.add(currentCard.id);
+
+        document.getElementById('questionText').innerText = currentCard.q;
+        document.getElementById('answerText').innerText = currentCard.a;
+        document.getElementById('translationText').innerHTML = currentCard.t;
+        document.getElementById('cardIndexFront').innerText = `Вопрос ${currentCard.id}`;
+        document.getElementById('counter').innerText = `Карточка: ${currentIndex + 1} из ${cards.length}`;
+
+        document.getElementById('excludeCheck').checked = progress.excluded;
+        document.getElementById('cardNotes').value = progress.notes;
+
+        updateScoreUI(progress.score);
+
+        const flashcard = document.getElementById('flashcard');
+        flashcard.classList.remove('flipped');
+
+        // Проверяем: пройден ли круг?
+        checkRoundCompletion();
+    }
+
+    function flipCard() {
+        document.getElementById('flashcard').classList.toggle('flipped');
+    }
+
+    function shuffleCards() {
+        for (let i = cards.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [cards[i], cards[j]] = [cards[j], cards[i]];
+        }
+        currentIndex = 0;
+        visitedInElementRound.clear(); // Сброс круга при ручной перетасовке
+        renderCard();
+    }
+
+    function nextCard() {
+        if (cards.length === 0) return;
+        hideTranslation();
+        currentIndex = (currentIndex + 1) % cards.length;
+        renderCard();
+    }
+
+    function prevCard() {
+        if (cards.length === 0) return;
+        hideTranslation();
+        currentIndex = (currentIndex - 1 + cards.length) % cards.length;
+        renderCard();
+    }
+
+    function setScore(score) {
+        if (cards.length === 0) return;
+        const currentCard = cards[currentIndex];
+        userProgress[currentCard.id].score = score;
+        updateScoreUI(score);
+    }
+
+    function updateScoreUI(score) {
+        const badge = document.getElementById('currentScore');
+        const buttons = document.querySelectorAll('.score-btn');
+        
+        buttons.forEach((btn, index) => {
+            if (index + 1 === score) btn.classList.add('active');
+            else btn.classList.remove('active');
+        });
+
+        if (score > 0) {
+            badge.innerText = `${score} / 10`;
+            badge.style.background = score >= 7 ? 'var(--success)' : (score >= 4 ? 'var(--warning)' : 'var(--danger)');
+            badge.style.color = 'white';
+        } else {
+            badge.innerText = "Не оценено";
+            badge.style.background = '#ddd';
+            badge.style.color = '#000';
+        }
+    }
+
+    function saveNotes() {
+        if (cards.length === 0) return;
+        const currentCard = cards[currentIndex];
+        userProgress[currentCard.id].notes = document.getElementById('cardNotes').value;
+    }
+
+    function toggleExclude(checkbox) {
+        if (cards.length === 0) return;
+        const currentCard = cards[currentIndex];
+        userProgress[currentCard.id].excluded = checkbox.checked;
+        if (isOnlyActiveMode) applyFilter();
+    }
+
+    function toggleFilterMode() {
+        isOnlyActiveMode = !isOnlyActiveMode;
+        const btn = document.getElementById('filterBtn');
+        if (isOnlyActiveMode) {
+            btn.innerText = "Изучать: Только активные";
+            btn.style.background = "#2ecc71";
+        } else {
+            btn.innerText = "Изучать: Все карточки";
+            btn.style.background = "var(--primary)";
+        }
+        applyFilter();
+    }
+
+    function applyFilter() {
+        const previousActiveCardId = cards[currentIndex] ? cards[currentIndex].id : null;
+        cards = isOnlyActiveMode ? originalCards.filter(c => !userProgress[c.id].excluded) : [...originalCards];
+
+        if (previousActiveCardId) {
+            const newIndex = cards.findIndex(c => c.id === previousActiveCardId);
+            currentIndex = newIndex !== -1 ? newIndex : 0;
+        } else {
+            currentIndex = 0;
+        }
+        visitedInElementRound.clear();
+        renderCard();
+    }
+
+    function showTranslation() {
+        if (cards.length === 0) return;
+        document.getElementById('cardZone').style.display = 'none';
+        document.getElementById('feedbackPanel').style.display = 'none';
+        document.getElementById('translateActionBtn').style.display = 'none';
+        document.getElementById('translationScreen').style.display = 'flex';
+    }
+
+    function hideTranslation() {
+        document.getElementById('cardZone').style.display = 'block';
+        document.getElementById('feedbackPanel').style.display = 'block';
+        document.getElementById('translateActionBtn').style.display = 'inline-block';
+        document.getElementById('translationScreen').style.display = 'none';
+    }
+
+    // ЛОГИКА АВТОМАТИЧЕСКОЙ АНАЛИТИКИ КРУГА
+    function checkRoundCompletion() {
+        // Если количество уникально просмотренных карточек равно количеству доступных карт в массиве
+        if (cards.length > 0 && visitedInElementRound.size === cards.length) {
+            setTimeout(() => {
+                showAnalytics();
+            }, 400); // небольшая задержка для плавности
+        }
+    }
+
+    function showAnalytics() {
+        // Переключаем интерфейсы
+        document.getElementById('studyInterface').style.display = 'none';
+        document.getElementById('analyticsScreen').style.display = 'block';
+        document.getElementById('mainTitle').innerText = "📊 Итоги Вашего Раунда";
+
+        let totalScore = 0;
+        let ratedCount = 0;
+        let transportScore = 0, transportCount = 0;
+        let hbScore = 0, hbCount = 0;
+
+        let badTopicsHTML = "";
+        let mistakesHTML = "";
+
+        // Считаем метрики по всем карточкам, участвовавшим в сессии
+        cards.forEach(card => {
+            const prog = userProgress[card.id];
+            
+            if (prog.score > 0) {
+                totalScore += prog.score;
+                ratedCount++;
+                
+                if (card.cat === "transport") {
+                    transportScore += prog.score;
+                    transportCount++;
+                } else {
+                    hbScore += prog.score;
+                    hbCount++;
+                }
+            }
+
+            // Зоны для повторения (Оценка от 1 до 4 включительно)
+            if (prog.score > 0 && prog.score < 5) {
+                badTopicsHTML += `<div class="bad-topic"><strong>Вопрос ${card.id}:</strong> ${card.q.substring(0, 70)}... (Оценка: ${prog.score})</div>`;
+            }
+
+            // Собираем выписанные ошибки/заметки
+            if (prog.notes.trim() !== "") {
+                mistakesHTML += `
+                    <div class="mistake-item">
+                        <strong>Вопрос ${card.id}:</strong> <span style="color:#7f8c8d;">${card.q.substring(0, 50)}...</span><br>
+                        ✍️ <em>Заметка:</em> ${prog.notes}
+                    </div>`;
+            }
+        });
+
+        // Заполнение данных на экране аналитики
+        const avgScore = ratedCount > 0 ? (totalScore / ratedCount).toFixed(1) : 0;
+        document.getElementById('anAverageScore').innerHTML = `<strong>Средний балл раунда:</strong> ${avgScore} из 10`;
+        document.getElementById('anTotalRated').innerHTML = `<strong>Оценено карточек:</strong> ${ratedCount} из ${cards.length}`;
+
+        const avgTransport = transportCount > 0 ? (transportScore / transportCount).toFixed(1) : "Нет оценок";
+        const avgHB = hbCount > 0 ? (hbScore / hbCount).toFixed(1) : "Нет оценок";
+        
+        document.getElementById('anTransportScore').innerHTML = `🔹 <strong>Транспорт</strong> (Вопросы 1-15): средний балл <strong>${avgTransport}</strong>`;
+        document.getElementById('anBusinessHealthScore').innerHTML = `🔹 <strong>Бизнес и Здоровье</strong> (Вопросы 16-25): средний балл <strong>${avgHB}</strong>`;
+
+        if (badTopicsHTML !== "") document.getElementById('anBadTopicsList').innerHTML = badTopicsHTML;
+        else document.getElementById('anBadTopicsList').innerText = "🎉 Прекрасно! У вас нет карточек с критически низкой оценкой.";
+
+        if (mistakesHTML !== "") document.getElementById('anMistakesList').innerHTML = mistakesHTML;
+        else document.getElementById('anMistakesList').innerText = "В этом круге вы не оставили заметок или комментариев к словам.";
+    }
+
+    function restartRound() {
+        // Очищаем историю просмотра текущего круга и возвращаемся
+        visitedInElementRound.clear();
+        currentIndex = 0;
+
+        document.getElementById('analyticsScreen').style.display = 'none';
+        document.getElementById('studyInterface').style.display = 'block';
+        document.getElementById('mainTitle').innerText = "📚 Умные Карточки: Интенсивный курс";
+        
+        renderCard();
+    }
+
+    renderCard();
+</script>
+
+</body>
+</html>
